@@ -119,16 +119,17 @@ const EC = {
   n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
   G: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]
 };
+const B0 = BigInt(0), B1 = BigInt(1), B2 = BigInt(2), B3 = BigInt(3);
 const emod = (a, m) => ((a % m) + m) % m;
-function einv(a, m) { let r0 = emod(a, m), r1 = m, s0 = 1n, s1 = 0n; while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; } return emod(s0, m); }
+function einv(a, m) { let r0 = emod(a, m), r1 = m, s0 = B1, s1 = B0; while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; } return emod(s0, m); }
 function pAdd(P, Q) {
   if (!P) return Q; if (!Q) return P; const p = EC.p; let l;
-  if (P[0] === Q[0]) { if (emod(P[1] + Q[1], p) === 0n) return null; l = emod((3n * P[0] * P[0] - 3n) * einv(2n * P[1], p), p); }
+  if (P[0] === Q[0]) { if (emod(P[1] + Q[1], p) === B0) return null; l = emod((B3 * P[0] * P[0] - B3) * einv(B2 * P[1], p), p); }
   else l = emod((Q[1] - P[1]) * einv(Q[0] - P[0], p), p);
   const x = emod(l * l - P[0] - Q[0], p); return [x, emod(l * (P[0] - x) - P[1], p)];
 }
-function pMul(k, P) { let R = null; while (k > 0n) { if (k & 1n) R = pAdd(R, P); P = pAdd(P, P); k >>= 1n; } return R; }
-const onCurve = Q => emod(Q[1] * Q[1] - Q[0] * Q[0] * Q[0] + 3n * Q[0] - EC.b, EC.p) === 0n;
+function pMul(k, P) { let R = null; while (k > B0) { if (k & B1) R = pAdd(R, P); P = pAdd(P, P); k >>= B1; } return R; }
+const onCurve = Q => emod(Q[1] * Q[1] - Q[0] * Q[0] * Q[0] + B3 * Q[0] - EC.b, EC.p) === B0;
 function derSig(a) {
   if (a[0] !== 0x30) throw new Error('Signature invalide');
   let i = (a[1] & 0x80) ? 2 + (a[1] & 0x7f) : 2;
@@ -139,7 +140,7 @@ function derSig(a) {
 function ecVerify(pub, msg, sigDer) {
   if (pub.length !== 65 || pub[0] !== 4) return false;
   const Q = [big(pub.slice(1, 33)), big(pub.slice(33))]; if (!onCurve(Q)) return false;
-  const [r, s] = derSig(sigDer); if (r <= 0n || r >= EC.n || s <= 0n || s >= EC.n) return false;
+  const [r, s] = derSig(sigDer); if (r <= B0 || r >= EC.n || s <= B0 || s >= EC.n) return false;
   const z = big(sha(msg)), w = einv(s, EC.n), X = pAdd(pMul(emod(z * w, EC.n), EC.G), pMul(emod(r * w, EC.n), Q));
   return !!X && emod(X[0], EC.n) === r;
 }
