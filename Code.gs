@@ -7,10 +7,10 @@ const SHEET_ID = '1g5oXpZdWv64DptDHBRdx6ZTrDlEZW5p9wTW7XqY0MPc';
 const TZ = 'Africa/Porto-Novo';
 const MAX_ACC = 60; // précision GPS maximale acceptée (mètres)
 const SCHEMA = {
-  Structures: ['id', 'type', 'name', 'start', 'end'],
+  Structures: ['id', 'type', 'name', 'start', 'end', 'owner'],
   Zones: ['id', 'structureId', 'name', 'lat', 'lng', 'rad', 'poly', 'tol', 'by', 'at'],
-  Admins: ['phone', 'name', 'structureId', 'salt', 'hash'],
-  Agents: ['id', 'nom', 'pre', 'structureId', 'service', 'tel', 'salt', 'hash', 'sigUrl', 'fpUrl', 'created', 'qualif'],
+  Admins: ['phone', 'name', 'structureId', 'salt', 'hash', 'role'], // role : '' (admin de structure) ou 'gestionnaire'
+  Agents: ['id', 'nom', 'pre', 'structureId', 'service', 'tel', 'salt', 'hash', 'sigUrl', 'fpUrl', 'created', 'qualif', 'npi', 'credId', 'pubKey', 'rpId', 'counter'],
   Declarations: ['id', 'agentId', 'name', 'structureId', 'type', 'start', 'end', 'motif', 'created'],
   Records: ['ref', 'ts', 'agentId', 'name', 'phone', 'structureId', 'structure', 'service', 'type', 'lat', 'lng', 'acc', 'place', 'inZone', 'late', 'fpUrl', 'status']
 };
@@ -101,6 +101,92 @@ function dist(a, b, c, d) {
   return 12742000 * Math.asin(Math.sqrt(h));
 }
 
+/* ============ Biométrie (WebAuthn : empreinte du téléphone) ============
+ * Le serveur ne reçoit JAMAIS l'image ni le gabarit de l'empreinte : le téléphone vérifie le doigt
+ * et signe un défi ; le serveur contrôle la signature (ECDSA P-256) avec la clé publique enregistrée.
+ * Propriétés facultatives du script : RP_ID (ex. moncompte.github.io), ALLOWED_ORIGIN (ex. https://moncompte.github.io). */
+const NPI_LEN = 10; // longueur d'un NPI (chiffres)
+const bytesU = a => Array.from(a, x => (x + 256) % 256);
+const toSigned = a => a.map(x => x > 127 ? x - 256 : x);
+const b64 = s => bytesU(Utilities.base64Decode(String(s || '')));
+function b64u(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return bytesU(Utilities.base64Decode(s)); }
+const utf8 = a => Utilities.newBlob(toSigned(a)).getDataAsString();
+const sha = a => bytesU(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, toSigned(a)));
+const big = a => BigInt('0x' + (a.map(x => ('0' + x.toString(16)).slice(-2)).join('') || '0'));
+const EC = {
+  p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  b: BigInt('0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  G: [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')]
+};
+const emod = (a, m) => ((a % m) + m) % m;
+function einv(a, m) { let r0 = emod(a, m), r1 = m, s0 = 1n, s1 = 0n; while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; } return emod(s0, m); }
+function pAdd(P, Q) {
+  if (!P) return Q; if (!Q) return P; const p = EC.p; let l;
+  if (P[0] === Q[0]) { if (emod(P[1] + Q[1], p) === 0n) return null; l = emod((3n * P[0] * P[0] - 3n) * einv(2n * P[1], p), p); }
+  else l = emod((Q[1] - P[1]) * einv(Q[0] - P[0], p), p);
+  const x = emod(l * l - P[0] - Q[0], p); return [x, emod(l * (P[0] - x) - P[1], p)];
+}
+function pMul(k, P) { let R = null; while (k > 0n) { if (k & 1n) R = pAdd(R, P); P = pAdd(P, P); k >>= 1n; } return R; }
+const onCurve = Q => emod(Q[1] * Q[1] - Q[0] * Q[0] * Q[0] + 3n * Q[0] - EC.b, EC.p) === 0n;
+function derSig(a) {
+  if (a[0] !== 0x30) throw new Error('Signature invalide');
+  let i = (a[1] & 0x80) ? 2 + (a[1] & 0x7f) : 2;
+  if (a[i] !== 2) throw new Error('Signature invalide'); const rl = a[i + 1], r = a.slice(i + 2, i + 2 + rl); i += 2 + rl;
+  if (a[i] !== 2) throw new Error('Signature invalide'); const sl = a[i + 1], s = a.slice(i + 2, i + 2 + sl);
+  return [big(r), big(s)];
+}
+function ecVerify(pub, msg, sigDer) {
+  if (pub.length !== 65 || pub[0] !== 4) return false;
+  const Q = [big(pub.slice(1, 33)), big(pub.slice(33))]; if (!onCurve(Q)) return false;
+  const [r, s] = derSig(sigDer); if (r <= 0n || r >= EC.n || s <= 0n || s >= EC.n) return false;
+  const z = big(sha(msg)), w = einv(s, EC.n), X = pAdd(pMul(emod(z * w, EC.n), EC.G), pMul(emod(r * w, EC.n), Q));
+  return !!X && emod(X[0], EC.n) === r;
+}
+const chal = (purpose, id) => sign({ role: 'chal', purpose, id: String(id), n: newId() + newId(), exp: Date.now() + 120000 });
+function checkClient(clientB64, kind, id, rpId) {
+  let cd, t;
+  try { cd = JSON.parse(utf8(b64(clientB64))); t = verify(utf8(b64u(cd.challenge))); } catch (e) { throw new Error('Vérification d’empreinte expirée ou invalide, réessayez.'); }
+  if (cd.type !== (kind === 'create' ? 'webauthn.create' : 'webauthn.get') || t.role !== 'chal' || t.purpose !== kind || String(t.id) !== String(id)) throw new Error('Vérification d’empreinte invalide.');
+  const ao = prop('ALLOWED_ORIGIN'); if ((ao && cd.origin !== ao) || cd.origin !== 'https://' + rpId) throw new Error('Origine non autorisée pour la vérification d’empreinte.');
+  const cache = CacheService.getScriptCache(); if (cache.get('n' + t.n)) throw new Error('Vérification déjà utilisée, réessayez.'); cache.put('n' + t.n, '1', 600);
+}
+function checkAuth(authB64, rpId) {
+  const a = b64(authB64); if (a.length < 37) throw new Error('Données d’empreinte invalides');
+  if (sha(bytesU(Utilities.newBlob(rpId).getBytes())).join() !== a.slice(0, 32).join()) throw new Error('Site non autorisé pour l’empreinte');
+  if (!(a[32] & 1) || !(a[32] & 4)) throw new Error('Empreinte non vérifiée par le téléphone. Pointage refusé.');
+  return a;
+}
+function bioRegister(b, id) {
+  const rpId = String(b.rpId || '').toLowerCase(); if (!rpId) throw new Error('Données d’empreinte manquantes');
+  if (prop('RP_ID') && rpId !== prop('RP_ID')) throw new Error('Site non autorisé pour l’empreinte');
+  checkClient(b.clientData, 'create', id, rpId);
+  const a = checkAuth(b.authData, rpId);
+  if (!(a[32] & 0x40) || a.length < 55) throw new Error('Données d’enrôlement invalides');
+  const L = a[53] * 256 + a[54];
+  if (a.slice(55, 55 + L).join() !== b64(b.credId).join()) throw new Error('Données d’enrôlement incohérentes');
+  const spki = b64(b.pubKey), pt = spki.slice(-65);
+  if (spki.length < 65 || pt[0] !== 4 || !onCurve([big(pt.slice(1, 33)), big(pt.slice(33))])) throw new Error('Clé d’empreinte non prise en charge (ES256 requis)');
+  return { credId: String(b.credId), pubKey: Utilities.base64Encode(toSigned(pt)), rpId, counter: ((a[33] * 256 + a[34]) * 256 + a[35]) * 256 + a[36] };
+}
+function bioAssert(a, b) {
+  if (!a.credId || !a.pubKey) throw new Error('Empreinte non activée : activez d’abord l’empreinte de ce téléphone.');
+  if (String(b.credId) !== String(a.credId)) throw new Error('Empreinte non reconnue. Pointage refusé.');
+  checkClient(b.clientData, 'get', a.id, a.rpId);
+  const au = checkAuth(b.authData, a.rpId), cnt = ((au[33] * 256 + au[34]) * 256 + au[35]) * 256 + au[36], prev = +a.counter || 0;
+  if ((cnt || prev) && cnt <= prev) throw new Error('Empreinte rejetée (compteur invalide).');
+  if (!ecVerify(b64(a.pubKey), au.concat(sha(b64(b.clientData))), b64(b.sig))) throw new Error('Empreinte non reconnue. Pointage refusé.');
+  if (cnt) patch('Agents', 'id', a.id, { counter: cnt });
+}
+const npiOk = n => new RegExp('^\\d{' + NPI_LEN + '}$').test(n);
+// Périmètre d'un compte administrateur : retourne un prédicat sur l'id d'une structure
+function scope(s) {
+  if (s.role === 'platform') return () => true;
+  if (s.role === 'manager') { const ids = rows('Structures').filter(x => digits(x.owner) === digits(s.id)).map(x => x.id); return id => ids.includes(String(id)); }
+  if (s.role === 'structure') return id => String(id) === String(s.structureId);
+  throw new Error('Accès refusé');
+}
+
 /* ============ Point d'entrée ============ */
 function doGet() { return out({ ok: true, service: 'Pointage Santé' }); }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -121,17 +207,49 @@ const ACTIONS = {
     const z = rows('Zones');
     return rows('Structures').map(s => ({ id: s.id, type: s.type, name: s.name, zones: z.filter(x => x.structureId === s.id).length }));
   },
+  regChallenge(b) {
+    const npi = digits(b.npi);
+    if (!npiOk(npi)) throw new Error('NPI invalide (' + NPI_LEN + ' chiffres)');
+    if (rows('Agents').some(a => digits(a.npi) === npi)) throw new Error('Ce NPI est déjà enregistré');
+    return { chal: chal('create', npi) };
+  },
   register(b) {
-    const tel = digits(b.tel);
+    const tel = digits(b.tel), npi = digits(b.npi);
+    if (!npiOk(npi)) throw new Error('NPI invalide (' + NPI_LEN + ' chiffres)');
     if (!b.nom || !b.pre || !String(b.qualif || '').trim() || !tel || !b.structureId || !/^\d{4,6}$/.test(b.pin || '')) throw new Error('Champs incomplets (code PIN : 4 à 6 chiffres)');
     if (!b.sig) throw new Error('La signature est obligatoire');
     if (rows('Agents').some(a => digits(a.tel) === tel)) throw new Error('Ce numéro est déjà enregistré');
+    if (rows('Agents').some(a => digits(a.npi) === npi)) throw new Error('Ce NPI est déjà enregistré');
     const st = rows('Structures').find(s => s.id === b.structureId);
     if (!st) throw new Error('Structure inconnue');
+    const bio = bioRegister(b, npi); // l'empreinte est obligatoire dès l'inscription
     const id = newId(), salt = Utilities.getUuid();
     add('Agents', { id, nom: b.nom.trim(), pre: b.pre.trim(), structureId: st.id, service: st.type === 'Hôpital' ? (b.service || '') : '', tel, salt, hash: hashPw(salt, b.pin),
-      sigUrl: saveImg(b.sig, 'sig-' + id + '.png'), fpUrl: '', created: new Date().toISOString(), qualif: String(b.qualif).trim().slice(0, 80) });
+      sigUrl: saveImg(b.sig, 'sig-' + id + '.png'), fpUrl: '', created: new Date().toISOString(), qualif: String(b.qualif).trim().slice(0, 80), npi, credId: bio.credId, pubKey: bio.pubKey, rpId: bio.rpId, counter: bio.counter });
     return { token: tok('agent', id) };
+  },
+  // Pour les agents inscrits avant l'ajout de l'empreinte : défi puis activation
+  bioChallenge(b) {
+    const s = verify(b.token); if (s.role !== 'agent') throw new Error('Accès refusé');
+    const a = rows('Agents').find(x => x.id === s.id); if (!a) throw new Error('Agent introuvable');
+    if (b.purpose === 'create') { if (a.credId) throw new Error('Empreinte déjà activée. Demandez à votre administrateur de la réinitialiser.'); return { chal: chal('create', a.id), userId: a.id }; }
+    if (!a.credId) throw new Error('Empreinte non activée : activez d’abord l’empreinte de ce téléphone.');
+    return { chal: chal('get', a.id), credId: a.credId, rpId: a.rpId };
+  },
+  enrollBio(b) {
+    const s = verify(b.token); if (s.role !== 'agent') throw new Error('Accès refusé');
+    const a = rows('Agents').find(x => x.id === s.id); if (!a) throw new Error('Agent introuvable');
+    if (a.credId) throw new Error('Empreinte déjà activée.');
+    const npi = digits(a.npi || b.npi);
+    if (!npiOk(npi)) throw new Error('NPI invalide (' + NPI_LEN + ' chiffres)');
+    if (rows('Agents').some(x => x.id !== a.id && digits(x.npi) === npi)) throw new Error('Ce NPI est déjà enregistré');
+    const bio = bioRegister(b, a.id);
+    patch('Agents', 'id', a.id, { npi, credId: bio.credId, pubKey: bio.pubKey, rpId: bio.rpId, counter: bio.counter }); return 1;
+  },
+  resetBio(b) {
+    const s = verify(b.token), ok = scope(s), a = rows('Agents').find(x => x.id === b.agentId);
+    if (!a || !ok(a.structureId)) throw new Error('Accès refusé');
+    patch('Agents', 'id', a.id, { credId: '', pubKey: '', rpId: '', counter: '' }); return 1;
   },
   login(b) {
     const a = rows('Agents').find(x => digits(x.tel) === digits(b.tel));
@@ -144,13 +262,14 @@ const ACTIONS = {
     if (tel && tel === digits(prop('ADMIN_PHONE')) && AP && String(b.password || '').trim() === AP) return { token: tok('platform', tel) };
     const a = rows('Admins').find(x => digits(x.phone) === tel);
     if (!a || a.hash !== hashPw(a.salt, b.password || '')) throw new Error('Identifiants incorrects');
+    if (a.role === 'gestionnaire') return { token: tok('manager', tel) };
     return { token: tok('structure', tel, { structureId: a.structureId }) };
   },
   me(b) {
     const s = verify(b.token); if (s.role !== 'agent') throw new Error('Accès refusé');
     const a = rows('Agents').find(x => x.id === s.id); if (!a) throw new Error('Agent introuvable');
     const st = rows('Structures').find(x => x.id === a.structureId) || {};
-    return { id: a.id, nom: a.nom, pre: a.pre, service: a.service, structure: st.type + ' — ' + st.name };
+    return { id: a.id, nom: a.nom, pre: a.pre, service: a.service, structure: st.type + ' — ' + st.name, npi: a.npi || '', bio: !!(a.credId && a.pubKey) };
   },
   myMonth(b) {
     const s = verify(b.token); if (s.role !== 'agent') throw new Error('Accès refusé');
@@ -170,6 +289,7 @@ const ACTIONS = {
     if (!isFinite(lat) || !isFinite(lng)) throw new Error('Position GPS obligatoire');
     if (b.type !== 'arrivee' && b.type !== 'depart') throw new Error('Type invalide');
     if (acc > MAX_ACC) throw new Error('Signal GPS trop imprécis (± ' + acc + ' m). Sortez à l’air libre, attendez quelques secondes et réessayez.');
+    bioAssert(a, b); // empreinte vérifiée par le téléphone et contrôlée par le serveur avant tout enregistrement
     const zones = rows('Zones').filter(z => z.structureId === st.id);
     if (!zones.length) throw new Error('Aucune zone de travail n’est définie pour votre structure. Contactez l’administrateur.');
     let best = 1e12, hit = null;
@@ -185,17 +305,16 @@ const ACTIONS = {
     return rec;
   },
   adminData(b) {
-    const s = verify(b.token), plat = s.role === 'platform';
-    if (!plat && s.role !== 'structure') throw new Error('Accès refusé');
-    const ok = x => plat || x.structureId === s.structureId, dt = /^\d{4}-\d{2}-\d{2}$/,
+    const s = verify(b.token), ok0 = scope(s), ok = x => ok0(x.structureId), dt = /^\d{4}-\d{2}-\d{2}$/,
       from = dt.test(b.from || '') ? b.from : '', to = dt.test(b.to || '') ? b.to : '',
-      safe = a => ({ id: a.id, nom: a.nom, pre: a.pre, qualif: a.qualif, structureId: a.structureId, service: a.service, tel: a.tel, sigUrl: a.sigUrl, created: a.created });
+      safe = a => ({ id: a.id, nom: a.nom, pre: a.pre, qualif: a.qualif, structureId: a.structureId, service: a.service, tel: a.tel, npi: a.npi || '', bio: !!(a.credId && a.pubKey), sigUrl: a.sigUrl, created: a.created });
     let recs = rows('Records').filter(ok);
     if (from && to) recs = recs.filter(r => { const d = localDay(r.ts); return d >= from && d <= to; });
     recs.sort((x, y) => y.ts.localeCompare(x.ts));
-    return { role: s.role, structures: rows('Structures').filter(x => plat || x.id === s.structureId), zones: rows('Zones').filter(ok), agents: rows('Agents').filter(ok).map(safe),
+    const admins = s.role === 'platform' ? rows('Admins') : s.role === 'manager' ? rows('Admins').filter(a => a.role !== 'gestionnaire' && ok0(a.structureId)) : [];
+    return { role: s.role, structures: rows('Structures').filter(x => ok0(x.id)), zones: rows('Zones').filter(ok), agents: rows('Agents').filter(ok).map(safe),
       records: recs.slice(0, 5000), declarations: rows('Declarations').filter(ok).filter(d => !from || !to || (d.start <= to && d.end >= from)).sort((x, y) => y.created.localeCompare(x.created)),
-      admins: plat ? rows('Admins').map(a => ({ phone: a.phone, name: a.name, structureId: a.structureId })) : [] };
+      admins: admins.map(a => ({ phone: a.phone, name: a.name, structureId: a.structureId, role: a.role || '' })) };
   },
   declare(b) {
     const s = verify(b.token); if (s.role !== 'agent') throw new Error('Accès refusé');
@@ -209,27 +328,35 @@ const ACTIONS = {
   cancelDeclaration(b) {
     const s = verify(b.token), d = rows('Declarations').find(x => x.id === b.id);
     if (!d) throw new Error('Déclaration introuvable');
-    if (!(s.role === 'platform' || (s.role === 'agent' && d.agentId === s.id) || (s.role === 'structure' && d.structureId === s.structureId))) throw new Error('Accès refusé');
+    if (!((s.role === 'agent' && d.agentId === s.id) || (s.role !== 'agent' && scope(s)(d.structureId)))) throw new Error('Accès refusé');
     del('Declarations', 'id', b.id); return 1;
   },
   setQualif(b) {
-    const s = verify(b.token); if (s.role !== 'platform' && s.role !== 'structure') throw new Error('Accès refusé');
+    const s = verify(b.token), ok = scope(s);
     const a = rows('Agents').find(x => x.id === b.agentId);
-    if (!a || (s.role === 'structure' && a.structureId !== s.structureId)) throw new Error('Accès refusé');
+    if (!a || !ok(a.structureId)) throw new Error('Accès refusé');
     patch('Agents', 'id', a.id, { qualif: String(b.qualif || '').trim().slice(0, 80) }); return 1;
   },
   // Signatures (images) des agents, pour l'export du registre
   signatures(b) {
-    const s = verify(b.token); if (s.role !== 'platform' && s.role !== 'structure') throw new Error('Accès refusé');
+    const s = verify(b.token), ok = scope(s);
     const ids = (b.ids || []).slice(0, 300), out = {};
-    rows('Agents').filter(a => ids.includes(a.id) && (s.role === 'platform' || a.structureId === s.structureId)).forEach(a => {
+    rows('Agents').filter(a => ids.includes(a.id) && ok(a.structureId)).forEach(a => {
       const m = /\/d\/([\w-]+)/.exec(a.sigUrl || ''); if (!m) return;
       try { const bl = DriveApp.getFileById(m[1]).getBlob(); out[a.id] = 'data:' + bl.getContentType() + ';base64,' + Utilities.base64Encode(bl.getBytes()); } catch (x) {}
     });
     return out;
   },
-  saveStructure(b) { platform(b); if (!TYPES.includes(b.type) || !b.name) throw new Error('Type et nom requis'); add('Structures', { id: 'S' + newId(), type: b.type, name: b.name.trim(), start: b.start || '08:00', end: b.end || '17:00' }); return 1; },
-  deleteStructure(b) { platform(b); del('Structures', 'id', b.id); del('Zones', 'structureId', b.id); return 1; },
+  saveStructure(b) { // plateforme ou gestionnaire de compte (la structure lui appartient)
+    const s = verify(b.token); if (s.role !== 'platform' && s.role !== 'manager') throw new Error('Réservé à l’administrateur de la plateforme ou à un gestionnaire de compte');
+    if (!TYPES.includes(b.type) || !b.name) throw new Error('Type et nom requis');
+    add('Structures', { id: 'S' + newId(), type: b.type, name: b.name.trim(), start: b.start || '08:00', end: b.end || '17:00', owner: s.role === 'manager' ? digits(s.id) : '' }); return 1;
+  },
+  deleteStructure(b) {
+    const s = verify(b.token); if (s.role !== 'platform' && s.role !== 'manager') throw new Error('Accès refusé');
+    if (!scope(s)(b.id)) throw new Error('Accès refusé');
+    del('Structures', 'id', b.id); del('Zones', 'structureId', b.id); return 1;
+  },
   addZone(b) {
     const who = zoneAuth(b, b.structureId); let lat = b.lat, lng = b.lng, poly = '';
     if (Array.isArray(b.poly) && b.poly.length) {
@@ -242,22 +369,31 @@ const ACTIONS = {
   },
   deleteZone(b) { const z = rows('Zones').find(x => x.id === b.id); if (!z) throw new Error('Zone introuvable'); zoneAuth(b, z.structureId); del('Zones', 'id', b.id); return 1; },
   addAdmin(b) {
-    platform(b); const phone = digits(b.phone);
+    const s = verify(b.token); if (s.role !== 'platform' && s.role !== 'manager') throw new Error('Accès refusé');
+    const phone = digits(b.phone), gest = s.role === 'platform' && b.role === 'gestionnaire', ok = scope(s);
     if (!phone || !b.password || b.password.length < 6) throw new Error('Téléphone et mot de passe (6+ caractères) requis');
-    const salt = Utilities.getUuid(), rec = { phone, name: b.name, structureId: b.structureId, salt, hash: hashPw(salt, b.password) };
-    if (rows('Admins').some(a => digits(a.phone) === phone)) patch('Admins', 'phone', phone, rec); else add('Admins', rec); return 1;
+    if (!gest && (!ok(b.structureId) || !rows('Structures').some(x => x.id === b.structureId))) throw new Error('Structure non autorisée');
+    const ex = rows('Admins').find(a => digits(a.phone) === phone);
+    if (ex && s.role === 'manager' && (ex.role === 'gestionnaire' || !ok(ex.structureId))) throw new Error('Ce numéro appartient à un autre compte');
+    const salt = Utilities.getUuid(), rec = { phone, name: b.name, structureId: gest ? '' : b.structureId, salt, hash: hashPw(salt, b.password), role: gest ? 'gestionnaire' : '' };
+    if (ex) patch('Admins', 'phone', phone, rec); else add('Admins', rec); return 1;
   },
-  deleteAdmin(b) { platform(b); del('Admins', 'phone', digits(b.phone)); return 1; }
+  deleteAdmin(b) {
+    const s = verify(b.token); if (s.role !== 'platform' && s.role !== 'manager') throw new Error('Accès refusé');
+    const phone = digits(b.phone), ex = rows('Admins').find(a => digits(a.phone) === phone);
+    if (ex && s.role === 'manager' && (ex.role === 'gestionnaire' || !scope(s)(ex.structureId))) throw new Error('Accès refusé');
+    del('Admins', 'phone', phone); return 1;
+  }
 };
-// Autorise l'administrateur de la plateforme, ou l'administrateur de la structure concernée. Retourne son nom (traçabilité).
+// Autorise l'administrateur de la plateforme, le gestionnaire propriétaire de la structure, ou l'administrateur de cette structure. Retourne son nom (traçabilité).
 function zoneAuth(b, structureId) {
   const s = verify(b.token);
   if (s.role === 'platform') return 'Administrateur plateforme';
-  if (s.role === 'structure' && String(s.structureId) === String(structureId)) {
+  if ((s.role === 'structure' || s.role === 'manager') && scope(s)(structureId)) {
     const a = rows('Admins').find(x => digits(x.phone) === digits(s.id));
-    return 'Admin structure : ' + (a ? a.name : s.id);
+    return (s.role === 'manager' ? 'Gestionnaire : ' : 'Admin structure : ') + (a ? a.name : s.id);
   }
-  throw new Error('Vous ne pouvez modifier que la zone de votre structure');
+  throw new Error('Vous ne pouvez modifier que la zone de vos structures');
 }
 function platform(b) { if (verify(b.token).role !== 'platform') throw new Error('Réservé à l’administrateur de la plateforme'); }
 
