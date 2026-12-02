@@ -31,8 +31,40 @@ tr.r{cursor:pointer}.b{padding:2px 8px;border-radius:99px;font-size:12px;font-we
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.d{min-height:58px;border:1px solid var(--bd);border-radius:8px;padding:3px;font-size:11px;cursor:pointer;overflow:hidden}.d b{font-size:13px}.d.ok{background:var(--ac2)}.d.wa{background:rgba(185,119,14,.2)}.d.ab{background:rgba(192,57,43,.09)}.d.out{outline:2px solid var(--rd)}.d.today{border:2px solid var(--ac)}.hd{text-align:center;font-size:12px;color:var(--mu)}.note{background:var(--ac2);border:1px solid var(--ac);border-radius:12px;padding:12px;margin-bottom:12px}
 .d.dc{background:rgba(52,120,246,.15)}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{flex:1}.err{color:var(--rd)}
+
+/* ===== Présentation « application » : barre du haut, navigation du bas, rotation libre ===== */
+body{max-width:none;margin:0;padding:0}
+.top{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#0f7b55,#0a5c40);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.top b{font-size:17px;letter-spacing:.2px}.top button{background:rgba(255,255,255,.2);color:#fff;padding:6px 12px;font-size:13px}
+.page{max-width:1000px;margin:auto;padding:14px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left))}
+.page.hasnav{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+#app>.card{margin:14px}
+.card{border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.bn{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+.bn button{flex:1;background:none;color:var(--mu);border-radius:12px;padding:6px 2px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.bn button i{font-style:normal;font-size:21px;line-height:1.2}.bn button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bn button.on{color:var(--ac);background:var(--ac2)}
+.hero0{text-align:center;padding:22px 10px 8px}.hero0 .logo{width:76px;height:76px;margin:0 auto 10px;border-radius:24px;background:linear-gradient(135deg,#17a673,#0a5c40);display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 6px 16px rgba(15,123,85,.35)}
+.hero0 .t{font-size:22px;font-weight:700}.hero0 p{margin:4px 0 0;color:var(--mu);font-size:13px}
+.tabs{background:var(--ac2);padding:4px;border-radius:99px;gap:2px}.tabs button{border-radius:99px;padding:9px 6px;font-size:13px}.tabs button.alt{background:transparent}
+.hero{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#0f7b55,#0a5c40);color:#fff;border-radius:16px;padding:16px;margin-bottom:12px}
+.hero .av{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;text-transform:uppercase;flex:none}
+.hero .hi{font-size:17px;font-weight:700}.hero .sub{font-size:12.5px;opacity:.9}
+.tstat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.tstat span{display:block;font-size:11.5px;color:var(--mu)}.tstat b{font-size:22px;display:block}.tstat em{font-style:normal}
+.pc{text-align:center}.clock{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}.clock small{display:block;font-size:12.5px;font-weight:500;color:var(--mu);margin-top:2px;text-transform:capitalize}
+.big{display:flex;justify-content:center;gap:22px;padding:14px 0 6px}.big button.pbtn{width:132px;height:132px;border-radius:50%;padding:0;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 8px 18px rgba(0,0,0,.22)}
+.pbtn i{font-style:normal;font-size:34px;line-height:1}.pbtn.in{background:linear-gradient(160deg,#1fb783,#0f7b55)}.pbtn.out{background:linear-gradient(160deg,#f3b04a,#d9822b)}.pbtn:active{transform:scale(.96)}
+.cols{display:grid;grid-template-columns:1fr;gap:0 12px}
+@media (min-width:720px){.cols{grid-template-columns:1fr 1fr}}
+@media (orientation:landscape) and (max-height:520px){
+ .cols{grid-template-columns:1fr 1fr}
+ .bn{top:calc(env(safe-area-inset-top) + 52px);right:auto;width:calc(76px + env(safe-area-inset-left));flex-direction:column;justify-content:flex-start;gap:4px;border-top:0;border-right:1px solid var(--bd);box-shadow:2px 0 10px rgba(0,0,0,.06);overflow-y:auto;padding-top:8px}
+ .bn button{flex:none}
+ .page.hasnav{padding-left:calc(88px + env(safe-area-inset-left));padding-bottom:20px}
+ .big button.pbtn{width:104px;height:104px}.clock{font-size:28px}
+}
 </style></head><body>
-<h1>📍 Pointage Santé <button class="alt" id="out" style="float:right;display:none;padding:6px 10px" onclick="logout()">Quitter</button></h1>
+<header class="top"><b>📍 Pointage Santé</b><button id="out" style="display:none" onclick="logout()">Quitter</button></header>
 <div id="app"><p class="mu">Chargement…</p></div>
 <script>
 /* ====== À MODIFIER : URL de déploiement de votre Apps Script (se termine par /exec) ====== */
@@ -51,9 +83,9 @@ function pos(){return new Promise((ok,ko)=>navigator.geolocation?navigator.geolo
 const B64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),U8=t=>new TextEncoder().encode(t),FROM64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const errBio=e=>e&&e.name==='NotAllowedError'?'Vérification de l’empreinte annulée, expirée ou refusée. Réessayez en posant le doigt sur le capteur.':e&&e.name==='InvalidStateError'?'Une empreinte est déjà enregistrée pour ce compte sur ce téléphone.':(e&&e.message)||'Empreinte indisponible';
 function bioSupport(){if(!window.PublicKeyCredential||!window.AuthenticatorAttestationResponse||!('getPublicKey' in AuthenticatorAttestationResponse.prototype))throw new Error('Ce navigateur ne permet pas la lecture d’empreinte. Utilisez Chrome (Android) ou Safari (iPhone) à jour, et une page en HTTPS.')}
-async function bioCreate(chal,userId,label){bioSupport();try{const c=await navigator.credentials.create({publicKey:{challenge:U8(chal),rp:{name:'Pointage Santé',id:location.hostname},user:{id:U8(userId),name:userId,displayName:label},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},attestation:'none',timeout:60000}}),r=c.response;
+async function bioCreate(chal,userId,label){bioSupport();try{const c=await navigator.credentials.create({publicKey:{challenge:U8(chal),rp:{name:'Pointage Santé',id:location.hostname},user:{id:U8(userId),name:userId,displayName:label},pubKeyCredParams:[{type:'public-key',alg:-7}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'required',requireResidentKey:true},attestation:'none',timeout:60000}}),r=c.response;
  return{credId:B64(c.rawId),pubKey:B64(r.getPublicKey()),authData:B64(r.getAuthenticatorData()),clientData:B64(r.clientDataJSON),rpId:location.hostname}}catch(e){throw new Error(errBio(e))}}
-async function bioGet(ch){bioSupport();try{const c=await navigator.credentials.get({publicKey:{challenge:U8(ch.chal),rpId:ch.rpId,allowCredentials:[{type:'public-key',id:FROM64(ch.credId)}],userVerification:'required',timeout:60000}}),r=c.response;
+async function bioGet(ch){bioSupport();try{const c=await navigator.credentials.get({publicKey:{challenge:U8(ch.chal),rpId:ch.rpId||location.hostname,userVerification:'required',timeout:60000}}),r=c.response;
  return{credId:B64(c.rawId),authData:B64(r.authenticatorData),clientData:B64(r.clientDataJSON),sig:B64(r.signature)}}catch(e){throw new Error(errBio(e))}}
 function pad(){const c=$('#sig');if(!c)return;c.width=c.offsetWidth*2;c.height=240;const x=c.getContext('2d');x.lineWidth=4;x.lineCap='round';let d=0;sigOk=false;const p=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*2,(e.clientY-r.top)*2]};
 c.onpointerdown=e=>{d=1;sigOk=true;x.beginPath();x.moveTo(...p(e))};c.onpointermove=e=>{if(d){x.lineTo(...p(e));x.stroke()}};c.onpointerup=()=>d=0}
@@ -66,29 +98,41 @@ async function boot(){$('#out').style.display=tok?'':'none';
   D=await api('adminData',PER());viewAdmin()}catch(e){if(/Session/.test(e.message))return logout();$('#app').innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
 
 /* ---------- Connexion / inscription ---------- */
-function viewLogin(){const m=mode;$('#app').innerHTML=`<div class="tabs"><button class="${m=='agent'?'':'alt'}" onclick="mode='agent';viewLogin()">Agent</button><button class="${m=='reg'?'':'alt'}" onclick="mode='reg';viewLogin()">Première inscription</button><button class="${m=='adm'?'':'alt'}" onclick="mode='adm';viewLogin()">Administrateur</button></div>
-<div class="card">`+(m=='reg'?`<h2>Premier enregistrement</h2>${STR.length?'':'<p class="err">Aucune structure disponible. Contactez l’administrateur.</p>'}
+function viewLogin(){const m=mode;$('#app').innerHTML=`<div class="page"><div class="hero0"><div class="logo">📍</div><div class="t">Pointage Santé</div><p>Présence des agents vérifiée par position et empreinte</p></div><div class="tabs"><button class="${m=='agent'||m=='old'?'':'alt'}" onclick="mode='agent';viewLogin()">Pointer</button><button class="${m=='reg'?'':'alt'}" onclick="mode='reg';viewLogin()">Tester les empreintes</button><button class="${m=='adm'?'':'alt'}" onclick="mode='adm';viewLogin()">Administrateur</button></div>
+<div class="card">`+(m=='reg'?`<h2>Enregistrer et tester mes empreintes</h2>${STR.length?'':'<p class="err">Aucune structure disponible. Contactez l’administrateur.</p>'}
 <label>NPI (numéro personnel d’identification)</label><input id="npi" inputmode="numeric" maxlength="10" autocomplete="off">
 <div class="row"><div><label>Nom</label><input id="nom"></div><div><label>Prénom</label><input id="pre"></div></div>
 <label>Qualification / fonction</label><input id="qual"><label>Structure</label><select id="str" onchange="svc()">${STR.map(s=>`<option value="${s.id}" data-t="${esc(s.type)}">${esc(s.type)} — ${esc(s.name)}</option>`).join('')}</select>
-<div id="svw"><label>Service</label><input id="svc"></div><label>Téléphone avec indicatif (ex. 22997000000)</label><input id="tel" type="tel">
-<label>Code PIN (4 à 6 chiffres) pour vous connecter</label><input id="pin" type="password" inputmode="numeric" maxlength="6">
-<div class="note"><b>🔐 Empreinte digitale</b><br>À la fin de l’inscription, le téléphone vous demande de poser le doigt sur son capteur. Pour que tous vos doigts soient reconnus, enregistrez d’abord dans les réglages de sécurité du téléphone les 4 doigts (sans le pouce) de chaque main. Seul le téléphone lit l’empreinte : l’application n’en conserve ni image ni photo.</div><label>Signature (au doigt)</label><canvas id="sig"></canvas><button class="alt" onclick="pad()" style="margin:6px 0 10px">Effacer</button><br><button id="go">Créer mon profil</button>`
+<div id="svw"><label>Service</label><input id="svc"></div><label>Téléphone (facultatif, pour vous joindre)</label><input id="tel" type="tel">
+<div class="note"><b>🔐 Empreinte digitale</b><br>Saisissez votre NPI, nom et prénom, puis posez le doigt sur le capteur : l’application enregistre votre empreinte, puis la teste avec un doigt de la main gauche et un doigt de la main droite. Pour que les deux mains soient reconnues, enregistrez d’abord dans les réglages de sécurité du téléphone les 4 doigts (sans le pouce) de chaque main. Seul le téléphone lit l’empreinte : l’application n’en conserve ni image ni photo.</div><label>Signature (au doigt)</label><canvas id="sig"></canvas><button class="alt" onclick="pad()" style="margin:6px 0 10px">Effacer</button><br><button id="go">Enregistrer mes empreintes</button><div id="tmsg" class="mu" style="margin-top:8px"></div><hr style="border:0;border-top:1px solid var(--bd);margin:14px 0"><h2>Déjà enregistré ?</h2><p class="mu">Testez que votre empreinte est bien reconnue (rien n’est pointé).</p><button class="alt" id="tst" onclick="testBtn()">Tester mes empreintes</button>`
 :m=='adm'?`<h2>Administrateur / gestionnaire de compte</h2><label>Téléphone</label><input id="tel" type="tel"><label>Mot de passe</label><input id="pw" type="password" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"><button id="go">Connexion</button>`
-:`<h2>Connexion agent</h2><label>Téléphone</label><input id="tel" type="tel"><label>Code PIN</label><input id="pin" type="password" inputmode="numeric"><button id="go">Connexion</button>`)+`</div>`;
- pad();if(m=='reg')svc();$('#go').onclick=()=>run($('#go'),async()=>{const v=i=>$('#'+i).value.trim();
-  if(m=='reg'){if(!sigOk)throw new Error('La signature est obligatoire');const npi=v('npi').replace(/\D/g,''),ch=await api('regChallenge',{npi}),bio=await bioCreate(ch.chal,npi,v('pre')+' '+v('nom'));const r=await api('register',{npi,nom:v('nom'),pre:v('pre'),qualif:v('qual'),structureId:v('str'),service:$('#svw').style.display=='none'?'':v('svc'),tel:v('tel'),pin:v('pin'),sig:$('#sig').toDataURL('image/png'),...bio});login(r.token,'agent')}
+:m=='old'?`<h2>Ancien accès (sans empreinte)</h2><p class="mu">Réservé aux agents déjà inscrits avec téléphone et PIN, pour activer leur empreinte.</p><label>Téléphone</label><input id="tel" type="tel"><label>Code PIN</label><input id="pin" type="password" inputmode="numeric"><button id="go">Connexion</button>`:`<h2>Pointer ma présence</h2><p class="mu">Appuyez sur Arrivée ou Départ, puis posez votre doigt sur le capteur. Votre nom, l’heure et le lieu sont enregistrés automatiquement.</p><div class="big"><button class="pbtn in" id="a1"><i>⬇</i>Arrivée</button><button class="pbtn out" id="a2"><i>⬆</i>Départ</button></div><div id="amsg" class="mu"></div><br><button class="alt" id="go" style="width:100%">Mon espace (empreinte)</button><p class="mu" style="text-align:center"><a href="#" onclick="mode='old';viewLogin();return false">Ancien accès téléphone + PIN</a></p>`)+`</div></div>`;
+ pad();if(m=='reg')svc();if(m=='agent'){$('#a1').onclick=()=>kiosk('arrivee');$('#a2').onclick=()=>kiosk('depart')}$('#go').onclick=()=>run($('#go'),async()=>{const v=i=>$('#'+i).value.trim();
+  if(m=='reg'){if(!sigOk)throw new Error('La signature est obligatoire');const npi=v('npi').replace(/\D/g,''),ch=await api('regChallenge',{npi}),bio=await bioCreate(ch.chal,npi,v('pre')+' '+v('nom'));await api('register',{npi,nom:v('nom'),pre:v('pre'),qualif:v('qual'),structureId:v('str'),service:$('#svw').style.display=='none'?'':v('svc'),tel:v('tel'),sig:$('#sig').toDataURL('image/png'),...bio});const nm=await testHands(),A=document.querySelector('#app');A.innerHTML=`<div class="page"><div class="card"><h2>✅ Empreintes enregistrées et testées</h2><p><b>${esc(nm)}</b> : les deux mains ont été reconnues. Au moment de pointer, une empreinte différente sera refusée.</p><button onclick="mode='agent';viewLogin()">Aller pointer</button></div></div>`}
   else if(m=='adm'){const r=await api('adminLogin',{tel:v('tel'),password:$('#pw').value});login(r.token,'admin')}
-  else{const r=await api('login',{tel:v('tel'),pin:v('pin')});login(r.token,'agent')}})}
+  else if(m=='old'){const r=await api('login',{tel:v('tel'),pin:v('pin')});login(r.token,'agent')}
+  else{const r=await api('loginBio',await bioGet(await api('kioskChallenge')));login(r.token,'agent')}})}
+async function testHands(){const m=$('#tmsg');let nm='';for(const h of ['gauche','droite']){if(m){m.className='mu';m.textContent='Test main '+h+' : posez un doigt de la main '+h+' sur le capteur…'}
+  try{nm=(await api('testBio',await bioGet(await api('kioskChallenge')))).name}catch(e){throw new Error('Test de la main '+h+' échoué : '+e.message+' Vérifiez que les doigts de cette main sont enregistrés dans les réglages de sécurité du téléphone, puis utilisez « Tester mes empreintes ».')}}
+ if(m)m.textContent='';return nm}
+async function testBtn(){const b=$('#tst'),m=$('#tmsg');b.disabled=true;try{const nm=await testHands();m.className='';m.innerHTML=`<div class="note"><b>✅ Empreintes reconnues</b><br>${esc(nm)} : main gauche et main droite.</div>`}catch(e){m.className='err';m.textContent=e.message}b.disabled=false}
+async function kiosk(type){const m=$('#amsg'),bs=[$('#a1'),$('#a2'),$('#go')],stop=t=>{m.textContent=t;m.className='err';bs.forEach(b=>b.disabled=false)};bs.forEach(b=>b.disabled=true);m.className='mu';m.textContent='Localisation en cours…';
+ let p;try{p=await pos()}catch(e){return stop('Position indisponible : autorisez la géolocalisation (obligatoire).')}
+ let bio;try{m.textContent='Posez votre doigt sur le capteur…';bio=await bioGet(await api('kioskChallenge'))}catch(e){return stop(e.message)}
+ m.textContent='Enregistrement…';try{const r=await api('punch',{type,lat:p.latitude,lng:p.longitude,acc:p.accuracy,...bio});bs.forEach(b=>b.disabled=false);m.className='';m.innerHTML=`<div class="note"><b>✅ ${esc(r.name)}</b><br>${r.type=='arrivee'?'Arrivée':'Départ'} à ${fmt(r.ts).slice(-8,-3)}<br>${esc(r.place)}${r.late=='oui'?'<br><span class="b wa">Retard</span>':''}</div>`}catch(e){stop(e.message)}}
 function svc(){const o=$('#str').selectedOptions[0];$('#svw').style.display=o&&o.dataset.t==='Hôpital'?'':'none'}
 
+function shell(items,cur,fn,body){$('#app').innerHTML=`<div class="page hasnav">${body}</div><nav class="bn">${items.map(i=>`<button class="${cur==i[0]?'on':''}" onclick="${fn}('${i[0]}')"><i>${i[1]}</i><span>${i[2]}</span></button>`).join('')}</nav>`}
 /* ---------- Agent ---------- */
 let per=new Date().toISOString().slice(0,7),CUR=null,MD=null,selDay=null,note=null;
 const MOIS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 async function loadMonth(m){MD=await api('myMonth',{month:m});CUR=MD.month;selDay=null;viewAgent()}
 function shift(n){const[y,m]=CUR.split('-').map(Number),d=new Date(y,m-1+n,1);loadMonth(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
 const LBL={mission:'Mission',conge:'Congé',permission:'Permission',absence:'Absence'},fmtD=d=>d.split('-').reverse().join('/');
-function viewAgent(){const a=ME,[y,mo]=CUR.split('-').map(Number),n=new Date(y,mo,0).getDate(),off=(new Date(y,mo-1,1).getDay()+6)%7,by={},dm={};
+let agTab='home',clk=null;
+async function agGo(t){agTab=t;try{if(t=='home'&&CUR!==MD.today.slice(0,7))await loadMonth(MD.today.slice(0,7));else viewAgent()}catch(e){alert(e.message)}scrollTo(0,0)}
+function tick(){const e=$('#clk');if(!e)return clearInterval(clk);const d=new Date();e.innerHTML=d.toLocaleTimeString('fr-FR')+'<small>'+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+'</small>'}
+function viewAgent(){clearInterval(clk);const a=ME,[y,mo]=CUR.split('-').map(Number),n=new Date(y,mo,0).getDate(),off=(new Date(y,mo-1,1).getDay()+6)%7,by={},dm={};
  MD.records.forEach(r=>(by[r.day]=by[r.day]||[]).push(r));
  (MD.decl||[]).forEach(x=>{for(let t=new Date(x.start+'T00:00:00Z');t.toISOString().slice(0,10)<=x.end;t=new Date(t.getTime()+864e5)){const k=t.toISOString().slice(0,10);if(k.startsWith(CUR)&&!dm[k])dm[k]=x}});
  let pres=0,late=0,miss=0,abs=0;const dc={mission:0,conge:0,permission:0,absence:0};
@@ -101,31 +145,36 @@ function viewAgent(){const a=ME,[y,mo]=CUR.split('-').map(Number),n=new Date(y,m
  const dr=by[selDay]||[],det=selDay&&selDay.startsWith(CUR)?`<div class="card"><h2>${fmtD(selDay)}</h2>${dr.map(r=>`<div>${r.type=='arrivee'?'⬇ Arrivée':'⬆ Départ'} ${r.time} ${r.late=='oui'?'<span class="b wa">Retard</span>':''}<br><span class="mu">${esc(r.place)}</span></div>`).join('')||(dm[selDay]?`<span class="b wa">${LBL[dm[selDay].type]}</span> ${esc(dm[selDay].motif)}`:'<span class="mu">Aucun pointage ce jour.</span>')}</div>`:'';
  const enr=!a.bio?`<div class="note"><b>🔐 Empreinte non activée</b><p>Activez l’empreinte de ce téléphone pour pouvoir pointer.</p>${a.npi?'':'<label>NPI (10 chiffres)</label><input id="enpi" inputmode="numeric" maxlength="10">'}<button onclick="enrollBio()">Activer mon empreinte</button></div>`:'';
  const nt=note?`<div class="note"><b>✅ Pointage réussi</b> — ${note.type=='arrivee'?'Arrivée':'Départ'} à ${fmt(note.ts).slice(-8,-3)}<br>${esc(note.place)}${note.late=='oui'?'<br><span class="b wa">Retard</span>':''}<br><span class="mu">Votre pointage est enregistré chez l’administrateur.</span> <a href="#" onclick="note=null;viewAgent();return false">Fermer</a></div>`:'';
- $('#app').innerHTML=`${nt}${enr}<div class="card"><h2>Bonjour ${esc(a.pre)} ${esc(a.nom)}</h2><div class="mu">${esc(a.structure)}${a.service?' · '+esc(a.service):''}</div></div>
-<div class="card"><h2>Pointer</h2><div class="big"><button id="b1">⬇ Arrivée</button><button id="b2">⬆ Départ</button></div><p class="mu" id="msg">Vous devez être dans l’enceinte du centre pour pointer. Votre position et votre empreinte sont vérifiées à chaque pointage.</p></div>
-<div class="card"><div class="row" style="align-items:center;flex-wrap:nowrap"><button class="alt" onclick="shift(-1)" style="flex:0">‹</button><h2 style="text-align:center;margin:0">${MOIS[mo-1]} ${y}</h2><button class="alt" onclick="shift(1)" style="flex:0">›</button></div><br>
+ const tr=by[MD.today]||[],tin=tr.find(r=>r.type=='arrivee'),tout=tr.find(r=>r.type=='depart');
+ const hero=`<div class="hero"><div class="av">${esc((a.pre[0]||'')+(a.nom[0]||''))}</div><div><div class="hi">Bonjour ${esc(a.pre)} ${esc(a.nom)}</div><div class="sub">${esc(a.structure)}${a.service?' · '+esc(a.service):''}</div></div></div>`;
+ const today=`<div class="card"><h2>Aujourd’hui</h2><div class="tstat"><div><span>Arrivée</span><b>${tin?tin.time:'--:--'}</b>${tin&&tin.late=='oui'?'<em class="b wa">Retard</em>':''}</div><div><span>Départ</span><b>${tout?tout.time:'--:--'}</b></div><div><span>Début de service</span><b>${esc(MD.start)}</b></div></div></div>`;
+ const punchC=`<div class="card pc"><div class="clock" id="clk"></div><div class="big"><button class="pbtn in" id="b1"><i>⬇</i>Arrivée</button><button class="pbtn out" id="b2"><i>⬆</i>Départ</button></div><p class="mu" id="msg">Vous devez être dans l’enceinte de votre structure pour pointer. Votre position et votre empreinte sont vérifiées à chaque pointage.</p></div>`;
+ const calC=`<div class="card"><div class="row" style="align-items:center;flex-wrap:nowrap"><button class="alt" onclick="shift(-1)" style="flex:0">‹</button><h2 style="text-align:center;margin:0">${MOIS[mo-1]} ${y}</h2><button class="alt" onclick="shift(1)" style="flex:0">›</button></div><br>
 <div class="stats"><div class="stat"><b>${pres}</b><span>Jours présents</span></div><div class="stat"><b>${late}</b><span>Retards</span></div><div class="stat"><b>${pres?Math.round(100*(pres-late)/pres):0}%</b><span>Ponctualité</span></div><div class="stat"><b>${dc.mission}</b><span>Jours de mission</span></div><div class="stat"><b>${dc.conge}</b><span>Jours de congé</span></div><div class="stat"><b>${dc.permission}</b><span>Jours de permission</span></div><div class="stat"><b>${dc.absence}</b><span>Absences déclarées</span></div><div class="stat"><b>${abs}</b><span>Jours sans pointage ni déclaration</span></div><div class="stat"><b>${miss}</b><span>Départs non pointés</span></div></div>
 <div class="cal">${['L','M','M','J','V','S','D'].map(x=>`<div class="hd">${x}</div>`).join('')}${cells}</div>
-<p class="mu">Vert : à l’heure · Orange : retard · Bleu : mission, congé, permission ou absence déclarée · Rose : aucun pointage (lun–ven). Début de service : ${esc(MD.start)}. Les jours fériés sont comptés comme jours sans pointage.</p></div>${det}
-<div class="card"><h2>Déclarer une mission, un congé, une permission ou une absence</h2><p class="mu">Ces jours seront marqués automatiquement dans votre dossier et dans le registre, sans pointage. Si vous pointez malgré tout ce jour-là, la présence est retenue.</p>
+<p class="mu">Vert : à l’heure · Orange : retard · Bleu : mission, congé, permission ou absence déclarée · Rose : aucun pointage (lun–ven). Les jours fériés sont comptés comme jours sans pointage.</p></div>${det}`;
+ const declC=`<div class="card"><h2>Déclarer une mission, un congé, une permission ou une absence</h2><p class="mu">Ces jours seront marqués automatiquement dans votre dossier et dans le registre, sans pointage. Si vous pointez malgré tout ce jour-là, la présence est retenue.</p>
 <label>Type</label><select id="dtp"><option value="mission">Mission</option><option value="conge">Congé</option><option value="permission">Permission</option><option value="absence">Absence</option></select>
 <div class="row"><div><label>Du</label><input id="dfr" type="date" value="${MD.today}"></div><div><label>Au</label><input id="dto" type="date" value="${MD.today}"></div></div>
-<label>Motif ou lieu de la mission (facultatif)</label><input id="dmo"><button onclick="declare()">Enregistrer</button>
-<h2 style="margin-top:14px">Mes déclarations du mois</h2>${(MD.decl||[]).map(x=>`<div>${LBL[x.type]} · ${fmtD(x.start)} → ${fmtD(x.end)} ${esc(x.motif)} <a href="#" onclick="cancelDecl('${x.id}');return false">✕</a></div>`).join('')||'<span class="mu">Aucune</span>'}</div>`;
- ['arrivee','depart'].forEach((t,i)=>$('#b'+(i+1)).onclick=()=>punch(t))}
+<label>Motif ou lieu de la mission (facultatif)</label><input id="dmo"><button onclick="declare()">Enregistrer</button></div>
+<div class="card"><h2>Mes déclarations du mois</h2>${(MD.decl||[]).map(x=>`<div>${LBL[x.type]} · ${fmtD(x.start)} → ${fmtD(x.end)} ${esc(x.motif)} <a href="#" onclick="cancelDecl('${x.id}');return false">✕</a></div>`).join('')||'<span class="mu">Aucune</span>'}</div>`;
+ const body=agTab=='cal'?calC:agTab=='decl'?declC:nt+enr+`<div class="cols"><div>${hero}${today}</div>${punchC}</div>`;
+ shell([['home','🏠','Accueil'],['cal','📅','Calendrier'],['decl','📝','Déclarer']],agTab,'agGo',body);
+ if(agTab=='home'){['arrivee','depart'].forEach((t,i)=>$('#b'+(i+1)).onclick=()=>punch(t));tick();clk=setInterval(tick,1000)}}
 async function declare(){try{await api('declare',{type:$('#dtp').value,start:$('#dfr').value,end:$('#dto').value,motif:$('#dmo').value});await loadMonth(CUR)}catch(e){alert(e.message)}}
 async function cancelDecl(id){if(!confirm('Annuler cette déclaration ?'))return;try{await api('cancelDeclaration',{id});await loadMonth(CUR)}catch(e){alert(e.message)}}
 async function enrollBio(){try{const npi=ME.npi||($('#enpi')?$('#enpi').value.replace(/\D/g,''):''),ch=await api('bioChallenge',{purpose:'create'}),bio=await bioCreate(ch.chal,ch.userId,ME.pre+' '+ME.nom);await api('enrollBio',{npi,...bio});ME=await api('me');viewAgent()}catch(e){alert(e.message)}}
 async function punch(type){const m=$('#msg'),bs=[$('#b1'),$('#b2')],stop=t=>{m.textContent=t;m.className='err';bs.forEach(b=>b.disabled=false)};bs.forEach(b=>b.disabled=true);m.textContent='Localisation en cours…';
  let p;try{p=await pos()}catch(e){return stop('Position indisponible : autorisez la géolocalisation (obligatoire).')}
  if(!ME.bio)return stop('Activez d’abord votre empreinte (carte ci-dessus).');
- let bio;try{m.textContent='Posez votre doigt sur le capteur…';bio=await bioGet(await api('bioChallenge',{purpose:'get'}))}catch(e){return stop(e.message)}
+ let bio;try{m.textContent='Posez votre doigt sur le capteur…';bio=await bioGet(await api('kioskChallenge'))}catch(e){return stop(e.message)}
  m.textContent='Enregistrement…';try{note=await api('punch',{type,lat:p.latitude,lng:p.longitude,acc:p.accuracy,...bio});await loadMonth();scrollTo(0,0)}catch(e){stop(e.message)}}
 
 /* ---------- Administration ---------- */
 const plat=()=>D.role==='platform';
 function viewAdmin(){const T=[['rec','Pointages'],['reg','Registre'],['agt','Agents']].concat(D.role==='structure'?[['zon','Zone de travail']]:[['str','Structures'],['adm',plat()?'Comptes':'Administrateurs']]);
- $('#app').innerHTML=`<div class="tabs">${T.map(t=>`<button class="${tab==t[0]?'':'alt'}" onclick="tab='${t[0]}';sel=null;viewAdmin()">${t[1]}</button>`).join('')}</div>`+({rec:vRec,reg:vReg,agt:vAgt,str:vStr,adm:vAdm,zon:vZon}[tab])()}
+ const IC={rec:'📋',reg:'📒',agt:'👥',str:'🏥',adm:'🔑',zon:'🗺️'};shell(T.map(t=>[t[0],IC[t[0]],t[1]]),tab,'admGo',({rec:vRec,reg:vReg,agt:vAgt,str:vStr,adm:vAdm,zon:vZon}[tab])())}
+function admGo(t){tab=t;sel=null;viewAdmin();scrollTo(0,0)}
 /*REG-START*/
 const loc=ts=>new Date(new Date(ts).getTime()+36e5).toISOString(),todayS=()=>loc(new Date().toISOString()).slice(0,10);
 function monthEnd(m){const[y,mo]=m.split('-').map(Number);return m+'-'+String(new Date(y,mo,0).getDate()).padStart(2,'0')}
@@ -170,11 +219,14 @@ function totalSyn(days){const rows=days.flatMap(x=>x.rows);return synOf(rows)}
 function vReg(){const S=D.structures;const t=todayS();
  return `<div class="card"><h2>Registre de présence</h2><p class="mu">Un tableau par date : nom et prénom, qualification, heure d’arrivée, heure de départ, motif si absent (mission, congé, permission, absence) et signature. Chaque date se termine par un tableau synoptique, et un synoptique général clôt le registre.</p>
 ${D.role!=='structure'?`<label>Structure</label><select id="rst">${S.map(s=>`<option value="${s.id}">${esc(s.type)} — ${esc(s.name)}</option>`).join('')}</select>`:`<input type="hidden" id="rst" value="${S[0]?S[0].id:''}"><p><b>${S[0]?esc(S[0].type+' — '+S[0].name):''}</b></p>`}
+<div class="note"><b>📄 Registre du jour</b><br><span class="mu">Un clic : PDF de présence de la date choisie (date, nom et prénom, qualification, arrivée, départ, absences et motifs, signature, synoptique, visa du responsable).</span><div class="row" style="margin-top:8px;align-items:end"><div><label>Date</label><input type="date" id="rd" value="${t}" max="${t}"></div><button onclick="dayReg()">⬇ PDF du jour</button></div></div>
+<h2 style="margin-top:14px">Registre sur une période</h2>
 <div class="row"><div><label>Du</label><input type="date" id="rf" value="${t.slice(0,8)}01"></div><div><label>Au</label><input type="date" id="rt" value="${t}"></div></div>
 <div class="row"><button onclick="exportReg('xlsx')">⬇ Excel (.xlsx)</button><button onclick="exportReg('pdf')">⬇ PDF</button></div><p class="mu" id="rmsg"></p></div>`}
+function dayReg(){const d=$('#rd').value;if(!d)return alert('Choisissez une date.');$('#rf').value=d;$('#rt').value=d;exportReg('pdf')}
 async function exportReg(kind){const m=$('#rmsg'),st=$('#rst').value,from=$('#rf').value,to=$('#rt').value;
  if(!st)return alert('Choisissez une structure.');if(!from||!to||from>to)return alert('Période invalide.');
- try{m.textContent='Préparation des données…';const data=await api('adminData',{from,to}),days=buildReg(from,to,st,data);if(!days.length){m.textContent='Aucune date ouvrée dans cette période.';return}
+ try{m.textContent='Préparation des données…';const data=await api('adminData',{from,to}),days=buildReg(from,to,st,data);if(!days.length){m.textContent='Aucune date ouvrée dans cette période (un samedi ou un dimanche sans pointage n’a pas de registre).';return}
   const ids=[...new Set(days.flatMap(x=>x.rows.filter(r=>r.arr).map(r=>r.a.id)))];m.textContent='Chargement des signatures…';const sig=ids.length?await api('signatures',{ids}):{},S=data.structures.find(s=>s.id===st),title=S.type+' — '+S.name;
   m.textContent='Création du fichier…';if(kind==='xlsx')await makeXlsx(days,sig,title,from,to);else await makePdf(days,sig,title,from,to);m.textContent='✅ Fichier téléchargé.'}catch(e){m.textContent='';alert(e.message)}}
 async function makePdf(days,sig,title,from,to){
@@ -186,7 +238,7 @@ async function makePdf(days,sig,title,from,to){
    didParseCell:h=>{if(h.section==='body'&&h.column.index===6)h.cell.styles.minCellHeight=14},
    didDrawCell:h=>{if(h.section==='body'&&h.column.index===6){const r=rs[h.row.index];if(r&&r.arr&&sig[r.a.id]){const[w,hh]=fit(D2[r.a.id],h.cell.width-4,h.cell.height-2);try{doc.addImage(sig[r.a.id],'PNG',h.cell.x+(h.cell.width-w)/2,h.cell.y+(h.cell.height-hh)/2,w,hh)}catch(e){}}}}});
   doc.setFontSize(10);doc.text('Tableau synoptique — '+fdl(day.d),14,doc.lastAutoTable.finalY+8);
-  doc.autoTable({startY:doc.lastAutoTable.finalY+10,head:[synHead],body:[synRow(day.syn)],theme:'grid',styles:{fontSize:8,halign:'center'},headStyles:{fillColor:[60,90,80]}})});
+  doc.autoTable({startY:doc.lastAutoTable.finalY+10,head:[synHead],body:[synRow(day.syn)],theme:'grid',styles:{fontSize:8,halign:'center'},headStyles:{fillColor:[60,90,80]}});doc.setFontSize(9);doc.text('Visa du responsable de la structure : ____________________',150,Math.min(doc.lastAutoTable.finalY+14,198))});
  doc.addPage();doc.setFontSize(14);doc.text('TABLEAU SYNOPTIQUE GÉNÉRAL — '+title,14,14);doc.setFontSize(10);doc.text('Du '+fmtD(from)+' au '+fmtD(to),14,20);
  doc.autoTable({startY:24,head:[['Date',...synHead]],body:[...days.map(x=>[fmtD(x.d),...synRow(x.syn)]),['TOTAL',...synRow(totalSyn(days))]],theme:'grid',styles:{fontSize:8,halign:'center'},headStyles:{fillColor:green},didParseCell:h=>{if(h.row.index===days.length)h.cell.styles.fontStyle='bold'}});
  const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFontSize(8);doc.text('Page '+p+'/'+n+' — généré le '+fmtD(todayS()),14,205)}

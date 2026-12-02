@@ -170,10 +170,10 @@ function bioRegister(b, id) {
   if (spki.length < 65 || pt[0] !== 4 || !onCurve([big(pt.slice(1, 33)), big(pt.slice(33))])) throw new Error('Clé d’empreinte non prise en charge (ES256 requis)');
   return { credId: String(b.credId), pubKey: Utilities.base64Encode(toSigned(pt)), rpId, counter: ((a[33] * 256 + a[34]) * 256 + a[35]) * 256 + a[36] };
 }
-function bioAssert(a, b) {
+function bioAssert(a, b, cid) { // le défi de pointage n'est lié à aucun compte : l'empreinte identifie l'agent (clé découvrable)
   if (!a.credId || !a.pubKey) throw new Error('Empreinte non activée : activez d’abord l’empreinte de ce téléphone.');
   if (String(b.credId) !== String(a.credId)) throw new Error('Empreinte non reconnue. Pointage refusé.');
-  checkClient(b.clientData, 'get', a.id, a.rpId);
+  checkClient(b.clientData, 'get', cid || '*', a.rpId);
   const au = checkAuth(b.authData, a.rpId), cnt = ((au[33] * 256 + au[34]) * 256 + au[35]) * 256 + au[36], prev = +a.counter || 0;
   if ((cnt || prev) && cnt <= prev) throw new Error('Empreinte rejetée (compteur invalide).');
   if (!ecVerify(b64(a.pubKey), au.concat(sha(b64(b.clientData))), b64(b.sig))) throw new Error('Empreinte non reconnue. Pointage refusé.');
@@ -217,15 +217,15 @@ const ACTIONS = {
   register(b) {
     const tel = digits(b.tel), npi = digits(b.npi);
     if (!npiOk(npi)) throw new Error('NPI invalide (' + NPI_LEN + ' chiffres)');
-    if (!b.nom || !b.pre || !String(b.qualif || '').trim() || !tel || !b.structureId || !/^\d{4,6}$/.test(b.pin || '')) throw new Error('Champs incomplets (code PIN : 4 à 6 chiffres)');
+    if (!b.nom || !b.pre || !String(b.qualif || '').trim() || !b.structureId) throw new Error('Champs incomplets');
     if (!b.sig) throw new Error('La signature est obligatoire');
-    if (rows('Agents').some(a => digits(a.tel) === tel)) throw new Error('Ce numéro est déjà enregistré');
+    if (tel && rows('Agents').some(a => digits(a.tel) === tel)) throw new Error('Ce numéro est déjà enregistré');
     if (rows('Agents').some(a => digits(a.npi) === npi)) throw new Error('Ce NPI est déjà enregistré');
     const st = rows('Structures').find(s => s.id === b.structureId);
     if (!st) throw new Error('Structure inconnue');
     const bio = bioRegister(b, npi); // l'empreinte est obligatoire dès l'inscription
-    const id = newId(), salt = Utilities.getUuid();
-    add('Agents', { id, nom: b.nom.trim(), pre: b.pre.trim(), structureId: st.id, service: st.type === 'Hôpital' ? (b.service || '') : '', tel, salt, hash: hashPw(salt, b.pin),
+    const id = newId();
+    add('Agents', { id, nom: b.nom.trim(), pre: b.pre.trim(), structureId: st.id, service: st.type === 'Hôpital' ? (b.service || '') : '', tel, salt: '', hash: '',
       sigUrl: saveImg(b.sig, 'sig-' + id + '.png'), fpUrl: '', created: new Date().toISOString(), qualif: String(b.qualif).trim().slice(0, 80), npi, credId: bio.credId, pubKey: bio.pubKey, rpId: bio.rpId, counter: bio.counter });
     return { token: tok('agent', id) };
   },
@@ -234,8 +234,20 @@ const ACTIONS = {
     const s = verify(b.token); if (s.role !== 'agent') throw new Error('Accès refusé');
     const a = rows('Agents').find(x => x.id === s.id); if (!a) throw new Error('Agent introuvable');
     if (b.purpose === 'create') { if (a.credId) throw new Error('Empreinte déjà activée. Demandez à votre administrateur de la réinitialiser.'); return { chal: chal('create', a.id), userId: a.id }; }
-    if (!a.credId) throw new Error('Empreinte non activée : activez d’abord l’empreinte de ce téléphone.');
-    return { chal: chal('get', a.id), credId: a.credId, rpId: a.rpId };
+    throw new Error('Action non disponible');
+  },
+  // Connexion et pointage par empreinte seule (sans téléphone ni PIN)
+  // Test d'empreinte : identifie l'agent sans rien enregistrer dans Records
+  testBio(b) {
+    const a = rows('Agents').find(x => x.credId && x.credId === String(b.credId));
+    if (!a) throw new Error('Empreinte non reconnue : aucun agent enregistré avec cette empreinte.');
+    bioAssert(a, b); return { name: a.pre + ' ' + a.nom, npi: a.npi || '' };
+  },
+  kioskChallenge() { return { chal: chal('get', '*') }; },
+  loginBio(b) {
+    const a = rows('Agents').find(x => x.credId && x.credId === String(b.credId));
+    if (!a) throw new Error('Empreinte non reconnue : aucun agent enregistré avec cette empreinte.');
+    bioAssert(a, b); return { token: tok('agent', a.id) };
   },
   enrollBio(b) {
     const s = verify(b.token); if (s.role !== 'agent') throw new Error('Accès refusé');
@@ -254,7 +266,8 @@ const ACTIONS = {
   },
   login(b) {
     const a = rows('Agents').find(x => digits(x.tel) === digits(b.tel));
-    if (!a || a.hash !== hashPw(a.salt, b.pin || '')) throw new Error('Numéro ou code PIN incorrect');
+    if (!a || !a.hash || a.hash !== hashPw(a.salt, b.pin || '')) throw new Error('Numéro ou code PIN incorrect');
+    if (a.credId) throw new Error('Votre empreinte est activée : connectez-vous avec votre empreinte.');
     return { token: tok('agent', a.id) };
   },
   adminLogin(b) {
@@ -284,8 +297,11 @@ const ACTIONS = {
     return { decl: dec, month: m, today: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), start: st.start || '08:00', end: st.end || '17:00', records: recs };
   },
   punch(b) {
-    const s = verify(b.token); if (s.role !== 'agent') throw new Error('Accès refusé');
-    const a = rows('Agents').find(x => x.id === s.id), st = rows('Structures').find(x => x.id === a.structureId);
+    if (!b.credId) throw new Error('Posez votre doigt sur le capteur pour pointer.');
+    const a = rows('Agents').find(x => x.credId && x.credId === String(b.credId));
+    if (!a) throw new Error('Empreinte non reconnue : aucun agent enregistré avec cette empreinte.');
+    if (b.token) { const s = verify(b.token); if (s.role !== 'agent' || s.id !== a.id) throw new Error('Cette empreinte n’est pas celle du compte connecté.'); }
+    const st = rows('Structures').find(x => x.id === a.structureId);
     const lat = +b.lat, lng = +b.lng, acc = Math.round(+b.acc || 0);
     if (!isFinite(lat) || !isFinite(lng)) throw new Error('Position GPS obligatoire');
     if (b.type !== 'arrivee' && b.type !== 'depart') throw new Error('Type invalide');
